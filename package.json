@@ -1,0 +1,52 @@
+{
+  "name": "@kne/fastify-gateway",
+  "version": "0.1.0",
+  "description": "Fastify 网关库：维护一份转发规则（唯一事实源），同时投影到 Kong 入口与应用内 http-proxy 入口，支持服务自注册、健康检查摘除、两阶段同步与多副本抢占",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "libs"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:all": "node --test tests/unit/*.test.js tests/integration/*.test.js",
+    "test:e2e": "node --test tests/e2e/real-kong.test.js",
+    "lint": "node --check index.js && find libs -name '*.js' -exec node --check {} \\;"
+  },
+  "keywords": [
+    "fastify",
+    "gateway",
+    "kong",
+    "http-proxy",
+    "load-balancer"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@kne/fastify-namespace": ">=1",
+    "@kne/fastify-sequelize": ">=4",
+    "fastify": ">=4",
+    "fastify-plugin": ">=4",
+    "sequelize": ">=6"
+  },
+  "dependencies": {
+    "@fastify/http-proxy": "^11",
+    "@fastify/reply-from": "^11",
+    "http-errors": "^2",
+    "lodash": "^4"
+  },
+  "devDependencies": {
+    "@kne/fastify-namespace": "^1",
+    "@kne/fastify-sequelize": "^4",
+    "fastify": "^5",
+    "fastify-plugin": "^6",
+    "sequelize": "^6",
+    "sqlite3": "^5"
+  },
+  "allowScripts": {
+    "sqlite3@5.1.7": true
+  }
+}

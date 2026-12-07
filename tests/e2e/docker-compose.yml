@@ -1,0 +1,67 @@
+# 真实 Kong 端到端测试环境（Kong 3.x + PostgreSQL）。
+# 用法：
+#   docker compose -f tests/e2e/docker-compose.yml up -d
+#   npm run test:e2e
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fgw-e2e-postgres
+    environment:
+      POSTGRES_USER: kong
+      POSTGRES_PASSWORD: kong
+      POSTGRES_DB: kong
+      # 控制面/数据面均为本地测试，关闭服务端 TLS
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kong -d kong']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks:
+      - fgw-e2e
+
+  kong:
+    image: kong:3.9
+    container_name: fgw-e2e-kong
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &kong-env
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: postgres
+      KONG_PG_PORT: 5432
+      KONG_PG_USER: kong
+      KONG_PG_PASSWORD: kong
+      KONG_PG_DATABASE: kong
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_NGINX_WORKER_PROCESSES: 1
+      # 测试中缩短 worker 配置同步周期（默认 5s），避免刚下发就断言导致的假阴性
+      KONG_DB_UPDATE_FREQUENCY: 1
+    ports:
+      - '8000:8000' # Kong 数据面（proxy）
+      - '8001:8001' # Kong 控制面（Admin API）
+    networks:
+      - fgw-e2e
+
+  # 一次性 migration 服务：up 时自动 bootstrap，不映射端口
+  kong-migration:
+    image: kong:3.9
+    container_name: fgw-e2e-kong-migration
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *kong-env
+    command: ['kong', 'migrations', 'bootstrap']
+    restart: on-failure
+    networks:
+      - fgw-e2e
+
+networks:
+  fgw-e2e:
+    name: fgw-e2e-net
