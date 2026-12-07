@@ -14,7 +14,7 @@ function createInstanceCleanup({ config, instanceRepository, routeRepository, lo
 
   async function cleanupOnce() {
     const activeRoutes = await routeRepository.findActive();
-    const referenced = new Set(activeRoutes.map((r) => r.serviceName));
+    const referenced = new Set(activeRoutes.map(r => r.serviceName));
     const candidates = await instanceRepository.findCleanupCandidates(referenced);
     const now = Date.now();
     const candidateIds = new Set();
@@ -57,7 +57,7 @@ function createInstanceCleanup({ config, instanceRepository, routeRepository, lo
   function start() {
     if (timer) return;
     const intervalMs = config.sync.reloadIntervalMs * 5;
-    timer = setInterval(() => cleanupOnce().catch((e) => logger && logger.error && logger.error('实例清理异常', e)), intervalMs);
+    timer = setInterval(() => cleanupOnce().catch(e => logger && logger.error && logger.error('实例清理异常', e)), intervalMs);
     if (timer.unref) timer.unref();
   }
 

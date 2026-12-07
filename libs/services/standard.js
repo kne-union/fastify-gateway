@@ -17,15 +17,14 @@ function createStandardServices({ routeService, instanceService }) {
   const instanceRepo = instanceService.repository;
   const IMMUTABLE = ['id', 'tenantId', 'createdAt', 'updatedAt'];
 
-  const tenantOf = (auth) => (auth && auth.tenantId != null ? auth.tenantId : null);
+  const tenantOf = auth => (auth && auth.tenantId != null ? auth.tenantId : null);
 
   /**
    * 可见性判断：tenantId=null 的是全局配置（既有 REST 路由创建），对所有租户可见；
    * 带 tenantId 的租户数据仅本人可见。detail 与 list 共用本判断，避免同一条规则
    * 在详情里可读、在列表里却统计不到。
    */
-  const visible = (row, tenantId) =>
-    tenantId == null || row.tenantId == null || String(row.tenantId) === String(tenantId);
+  const visible = (row, tenantId) => tenantId == null || row.tenantId == null || String(row.tenantId) === String(tenantId);
 
   /** 复用 detail 的鉴权：记录可见才允许操作 */
   function guarded(row, auth, label) {
@@ -68,12 +67,10 @@ function createStandardServices({ routeService, instanceService }) {
     async list(auth, { filter = {}, perPage = 20, currentPage = 1 } = {}) {
       let rows = filter.includePending ? await routeRepo.findAllRules() : await routeRepo.findActive();
       const tenantId = tenantOf(auth);
-      rows = rows.filter((r) => visible(r, tenantId));
-      if (filter.serviceName) rows = rows.filter((r) => r.serviceName === filter.serviceName);
+      rows = rows.filter(r => visible(r, tenantId));
+      if (filter.serviceName) rows = rows.filter(r => r.serviceName === filter.serviceName);
       const totalCount = rows.length;
-      const pageData = rows
-        .slice(perPage * (currentPage - 1), perPage * currentPage)
-        .map((r) => routeRepo.present(r, !!filter.draft));
+      const pageData = rows.slice(perPage * (currentPage - 1), perPage * currentPage).map(r => routeRepo.present(r, !!filter.draft));
       return { pageData, totalCount };
     }
   };
@@ -107,11 +104,9 @@ function createStandardServices({ routeService, instanceService }) {
     async list(auth, { filter = {}, perPage = 20, currentPage = 1 } = {}) {
       let rows = await instanceRepo.findAll({ serviceName: filter.serviceName });
       const tenantId = tenantOf(auth);
-      rows = rows.filter((r) => visible(r, tenantId));
+      rows = rows.filter(r => visible(r, tenantId));
       const totalCount = rows.length;
-      const pageData = rows
-        .slice(perPage * (currentPage - 1), perPage * currentPage)
-        .map((r) => instanceService.present(r));
+      const pageData = rows.slice(perPage * (currentPage - 1), perPage * currentPage).map(r => instanceService.present(r));
       return { pageData, totalCount };
     }
   };

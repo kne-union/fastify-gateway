@@ -37,7 +37,9 @@ function createHealthService({ config, instanceRepository, routeRepository, lead
    */
   function probeOnce() {
     if (inflight) return inflight;
-    inflight = probeOnceInner().finally(() => { inflight = null; });
+    inflight = probeOnceInner().finally(() => {
+      inflight = null;
+    });
     return inflight;
   }
 
@@ -48,9 +50,9 @@ function createHealthService({ config, instanceRepository, routeRepository, lead
 
     const instances = await instanceRepository.findActive();
     // 并发探测（默认 4）：串行时 100 个实例 × 3s 超时会远超探测间隔，导致永远追不上
-    await mapLimit(instances, hc.concurrency || 4, (inst) => probeOne(inst));
+    await mapLimit(instances, hc.concurrency || 4, inst => probeOne(inst));
     // 实例删除后回收计数，避免 Map 随实例 id 长期增长
-    const alive = new Set(instances.map((i) => i.id));
+    const alive = new Set(instances.map(i => i.id));
     for (const id of counters.keys()) if (!alive.has(id)) counters.delete(id);
   }
 
@@ -86,8 +88,8 @@ function createHealthService({ config, instanceRepository, routeRepository, lead
       // Kong 侧异步下发 weight（最终一致）
       if (kongSync.enabled) {
         const rules = await routeRepository.findActiveByService(inst.serviceName);
-        const ruleIds = rules.map((r) => r.id);
-        const weight = nextStatus === 'healthy' ? (inst.weight || 100) : 0;
+        const ruleIds = rules.map(r => r.id);
+        const weight = nextStatus === 'healthy' ? inst.weight || 100 : 0;
         try {
           await kongSync.setInstanceWeight(inst.serviceName, inst, weight, ruleIds);
         } catch (e) {
@@ -113,7 +115,7 @@ function createHealthService({ config, instanceRepository, routeRepository, lead
 
   function start() {
     if (timer) return;
-    timer = setInterval(() => probeOnce().catch((e) => logger && logger.error && logger.error('健康探测异常', e)), hc.intervalMs);
+    timer = setInterval(() => probeOnce().catch(e => logger && logger.error && logger.error('健康探测异常', e)), hc.intervalMs);
     if (timer.unref) timer.unref();
   }
 
@@ -127,7 +129,7 @@ function createHealthService({ config, instanceRepository, routeRepository, lead
 }
 
 function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
+  return new Promise(r => setTimeout(r, ms));
 }
 
 /** 限并发 map（探测/对账这类 IO 密集任务用） */

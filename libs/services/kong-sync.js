@@ -70,7 +70,7 @@ function createKongSync({ config, resolvedToken, translator, metrics, pluginMana
    */
   async function listServicePlugins(service) {
     const res = await request('GET', `/services/${service}/plugins`);
-    const rows = (res && res.data && Array.isArray(res.data.data)) ? res.data.data : [];
+    const rows = res && res.data && Array.isArray(res.data.data) ? res.data.data : [];
     const map = new Map();
     for (const p of rows) if (p && p.name) map.set(p.name, p);
     return map;
@@ -136,11 +136,7 @@ function createKongSync({ config, resolvedToken, translator, metrics, pluginMana
   /** 最终 failed 后的残留清理：按确定性命名逆序 GET/DELETE，404 忽略（8.5） */
   async function cleanupResidual(payload) {
     const order = translator.deleteOrder(payload);
-    for (const path of [
-      `/routes/${order.route}`,
-      `/services/${order.service}`,
-      `/upstreams/${order.upstream}`
-    ]) {
+    for (const path of [`/routes/${order.route}`, `/services/${order.service}`, `/upstreams/${order.upstream}`]) {
       try {
         const res = await request('GET', path);
         if (res && res.ok) await request('DELETE', path);
@@ -229,10 +225,9 @@ function createKongSync({ config, resolvedToken, translator, metrics, pluginMana
     // 成员有增删时按 name 幂等同步；配置漂移留给规则更新覆盖。
     const desired = desiredPlugins || entities.plugins;
     const existingPlugins = await listServicePlugins(names.service);
-    const desiredNames = new Set(desired.filter((p) => p.enabled !== false).map((p) => p.name));
+    const desiredNames = new Set(desired.filter(p => p.enabled !== false).map(p => p.name));
     const existingNames = new Set(existingPlugins.keys());
-    const membershipDrift = desiredNames.size !== existingNames.size ||
-      [...desiredNames].some((n) => !existingNames.has(n));
+    const membershipDrift = desiredNames.size !== existingNames.size || [...desiredNames].some(n => !existingNames.has(n));
     if (membershipDrift) {
       await syncPlugins(names.service, desired, existingPlugins);
       fixed++;
@@ -244,9 +239,13 @@ function createKongSync({ config, resolvedToken, translator, metrics, pluginMana
   /** 规则插件 → Kong 插件（name 映射 + enabled） */
   function desiredPluginsFor(payload, entities) {
     if (!pluginManager) return entities.plugins;
-    return pluginManager.toKong((payload.plugins || []).map((p) => ({
-      name: p.name, config: p.config, enabled: p.enabled
-    })));
+    return pluginManager.toKong(
+      (payload.plugins || []).map(p => ({
+        name: p.name,
+        config: p.config,
+        enabled: p.enabled
+      }))
+    );
   }
 
   /**
@@ -254,7 +253,7 @@ function createKongSync({ config, resolvedToken, translator, metrics, pluginMana
    * 规则中已移除的插件同步删除（只动本 service 下、由本规则声明的插件）。
    */
   async function syncPlugins(serviceName, desired, existing) {
-    const existingMap = existing || await listServicePlugins(serviceName);
+    const existingMap = existing || (await listServicePlugins(serviceName));
     const desiredNames = new Set();
     for (const p of desired) {
       desiredNames.add(p.name);
@@ -279,7 +278,7 @@ function createKongSync({ config, resolvedToken, translator, metrics, pluginMana
   /** 规则里的插件名 → Kong 插件名（内置插件存在命名映射，如 rate-limit → rate-limiting） */
   function kongPluginNames(names) {
     if (!pluginManager) return names;
-    return pluginManager.toKong(names.map((name) => ({ name }))).map((p) => p.name);
+    return pluginManager.toKong(names.map(name => ({ name }))).map(p => p.name);
   }
 
   return { request, upsertRule, deleteRule, addInstance, setInstanceWeight, cleanupResidual, reconcile, enabled: !!adminUrl };
@@ -311,7 +310,7 @@ function routeDrift(actual, expected) {
 
 /** 无序比较（null 与 [] 等价） */
 function sameList(a, b) {
-  const norm = (v) => (Array.isArray(v) ? v.map(String).sort() : []);
+  const norm = v => (Array.isArray(v) ? v.map(String).sort() : []);
   const x = norm(a);
   const y = norm(b);
   return x.length === y.length && x.every((v, i) => v === y[i]);
@@ -356,7 +355,7 @@ function createRateLimiter(qps, concurrency) {
   async function acquire() {
     // 1) 并发信号量：超出 concurrency 才排队，不串行化放行节奏
     if (active >= limit) {
-      await new Promise((resolve) => chain.push(resolve));
+      await new Promise(resolve => chain.push(resolve));
     } else {
       active++;
     }
@@ -382,7 +381,7 @@ function createRateLimiter(qps, concurrency) {
 }
 
 function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
+  return new Promise(r => setTimeout(r, ms));
 }
 
 module.exports = { createKongSync, createRateLimiter };

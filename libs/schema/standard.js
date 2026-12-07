@@ -25,17 +25,20 @@ const idBody = {
   properties: { id: { type: 'string', description: '记录 ID' } }
 };
 
-const listQuery = (extra) => ({
+const listQuery = extra => ({
   type: 'object',
-  properties: Object.assign({
-    filter: {
-      type: 'object',
-      description: '筛选条件对象',
-      properties: {}
+  properties: Object.assign(
+    {
+      filter: {
+        type: 'object',
+        description: '筛选条件对象',
+        properties: {}
+      },
+      perPage: { type: 'number', description: '每页条数，默认 20' },
+      currentPage: { type: 'number', description: '页码，从 1 开始' }
     },
-    perPage: { type: 'number', description: '每页条数，默认 20' },
-    currentPage: { type: 'number', description: '页码，从 1 开始' }
-  }, extra || {})
+    extra || {}
+  )
 });
 
 const schemas = {
@@ -101,23 +104,26 @@ const schemas = {
     body: {
       type: 'object',
       required: ['id'],
-      properties: Object.assign({ id: { type: 'string', description: '规则 ID' } }, {
-        name: { type: 'string', description: '规则名称' },
-        path: { type: 'string', description: '转发路径' },
-        serviceName: { type: 'string', description: '目标服务名' },
-        methods: { type: 'array', description: '匹配的 HTTP 方法', items: { type: 'string', description: 'HTTP 方法' } },
-        hosts: { type: 'array', description: '匹配的 Host', items: { type: 'string', description: '域名' } },
-        headers: { type: 'object', description: '请求头匹配条件' },
-        stripPath: { type: 'boolean', description: '是否剥离匹配前缀' },
-        regexPriority: { type: 'integer', description: '正则优先级' },
-        protocol: { type: 'string', description: '协议' },
-        timeout: { type: 'object', description: '超时配置' },
-        retries: { type: 'integer', description: '重试次数' },
-        algorithm: { type: 'string', description: '负载均衡算法' },
-        healthCheck: { type: 'object', description: '规则级健康检查配置' },
-        fallbackTargets: { type: 'array', description: '降级目标列表' },
-        plugins: { type: 'array', description: '插件配置列表' }
-      })
+      properties: Object.assign(
+        { id: { type: 'string', description: '规则 ID' } },
+        {
+          name: { type: 'string', description: '规则名称' },
+          path: { type: 'string', description: '转发路径' },
+          serviceName: { type: 'string', description: '目标服务名' },
+          methods: { type: 'array', description: '匹配的 HTTP 方法', items: { type: 'string', description: 'HTTP 方法' } },
+          hosts: { type: 'array', description: '匹配的 Host', items: { type: 'string', description: '域名' } },
+          headers: { type: 'object', description: '请求头匹配条件' },
+          stripPath: { type: 'boolean', description: '是否剥离匹配前缀' },
+          regexPriority: { type: 'integer', description: '正则优先级' },
+          protocol: { type: 'string', description: '协议' },
+          timeout: { type: 'object', description: '超时配置' },
+          retries: { type: 'integer', description: '重试次数' },
+          algorithm: { type: 'string', description: '负载均衡算法' },
+          healthCheck: { type: 'object', description: '规则级健康检查配置' },
+          fallbackTargets: { type: 'array', description: '降级目标列表' },
+          plugins: { type: 'array', description: '插件配置列表' }
+        }
+      )
     },
     response: empty('修改成功，返回空对象')
   },

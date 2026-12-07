@@ -10,11 +10,11 @@
  *   - ID / 外键 / 日期 / JSON 列 / 类型不确定字段：只写 description，不写 type（原样输出）；
  *   - 对象：nullable: true + additionalProperties: true，避免序列化改变实际输出。
  */
-const str = (description) => ({ type: 'string', nullable: true, description });
-const num = (description) => ({ type: 'number', nullable: true, description });
-const bool = (description) => ({ type: 'boolean', nullable: true, description });
+const str = description => ({ type: 'string', nullable: true, description });
+const num = description => ({ type: 'number', nullable: true, description });
+const bool = description => ({ type: 'boolean', nullable: true, description });
 // ID / 日期 / JSON 列：不声明 type，原样输出
-const any = (description) => ({ description });
+const any = description => ({ description });
 const obj = (description, properties) => ({
   type: 'object',
   nullable: true,
@@ -30,6 +30,6 @@ const success = (description, schema) => ({
   200: Object.assign({}, schema || { type: 'object' }, { description })
 });
 // 空对象响应
-const empty = (description) => success(description || '操作成功，返回空对象');
+const empty = description => success(description || '操作成功，返回空对象');
 
 module.exports = { str, num, bool, any, obj, arr, success, empty };

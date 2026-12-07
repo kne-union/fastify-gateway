@@ -66,10 +66,15 @@ const { str, num, bool, any, obj, arr, success, empty } = require('./response');
 // 统一响应包装：全部管理接口返回 { code, data }
 const dataOf = (description, properties) => obj('业务数据', properties || undefined);
 // wrapped 返回单个状态码 schema（不含 200 键），供 response: { 200: wrapped(...) } 组合
-const wrapped = (description, dataSchema) => Object.assign({}, obj('统一响应', {
-  code: num('业务状态码，固定为 200'),
-  data: dataSchema || { description: '业务数据' }
-}), { description });
+const wrapped = (description, dataSchema) =>
+  Object.assign(
+    {},
+    obj('统一响应', {
+      code: num('业务状态码，固定为 200'),
+      data: dataSchema || { description: '业务数据' }
+    }),
+    { description }
+  );
 
 // 同步状态字段（规则与实例共用）
 const syncFields = {
@@ -101,27 +106,33 @@ const instance = obj('服务实例', {
 });
 
 // 规则对象（route-repository.js present 的返回结构）
-const route = obj('转发规则', Object.assign({}, syncFields, {
-  name: str('规则名称；默认视图取生效快照值，draft 视图取草稿值'),
-  payload: any('生效的业务定义（RouteDefinition）：path / serviceName / methods / hosts / plugins 等'),
-  path: str('转发路径，仅支持精确与前缀（/user、/user/*）'),
-  serviceName: str('目标服务名'),
-  methods: arr('匹配的 HTTP 方法', { type: 'string' }),
-  hosts: arr('匹配的 Host 列表', { type: 'string' }),
-  headers: any('匹配的请求头条件（JSON）'),
-  stripPath: bool('转发时是否剥离匹配前缀'),
-  regexPriority: num('正则优先级'),
-  protocol: str('协议：http / https'),
-  timeout: any('超时配置（JSON）'),
-  retries: num('重试次数'),
-  algorithm: str('负载均衡算法：round-robin / weighted'),
-  healthCheck: any('规则级健康检查配置（JSON）'),
-  fallbackTargets: arr('降级目标列表', any('降级目标地址或 { url }')),
-  plugins: arr('Kong 插件配置列表', obj('插件配置', {
-    name: str('插件名称'),
-    config: any('插件配置（JSON）')
-  }))
-}));
+const route = obj(
+  '转发规则',
+  Object.assign({}, syncFields, {
+    name: str('规则名称；默认视图取生效快照值，draft 视图取草稿值'),
+    payload: any('生效的业务定义（RouteDefinition）：path / serviceName / methods / hosts / plugins 等'),
+    path: str('转发路径，仅支持精确与前缀（/user、/user/*）'),
+    serviceName: str('目标服务名'),
+    methods: arr('匹配的 HTTP 方法', { type: 'string' }),
+    hosts: arr('匹配的 Host 列表', { type: 'string' }),
+    headers: any('匹配的请求头条件（JSON）'),
+    stripPath: bool('转发时是否剥离匹配前缀'),
+    regexPriority: num('正则优先级'),
+    protocol: str('协议：http / https'),
+    timeout: any('超时配置（JSON）'),
+    retries: num('重试次数'),
+    algorithm: str('负载均衡算法：round-robin / weighted'),
+    healthCheck: any('规则级健康检查配置（JSON）'),
+    fallbackTargets: arr('降级目标列表', any('降级目标地址或 { url }')),
+    plugins: arr(
+      'Kong 插件配置列表',
+      obj('插件配置', {
+        name: str('插件名称'),
+        config: any('插件配置（JSON）')
+      })
+    )
+  })
+);
 
 const idParams = {
   type: 'object',
@@ -150,7 +161,11 @@ const routeBody = {
     algorithm: { type: 'string', description: '负载均衡算法', enum: ['round-robin', 'weighted'] },
     healthCheck: { type: 'object', description: '规则级健康检查配置（JSON 对象）' },
     fallbackTargets: { type: 'array', description: '降级目标列表，每项为 http(s) URL 或 { url }' },
-    plugins: { type: 'array', description: 'Kong 插件配置列表，每项须含 name', items: { type: 'object', description: '插件配置', properties: { name: { type: 'string', description: '插件名称' }, config: { type: 'object', description: '插件配置（JSON 对象）' } } } },
+    plugins: {
+      type: 'array',
+      description: 'Kong 插件配置列表，每项须含 name',
+      items: { type: 'object', description: '插件配置', properties: { name: { type: 'string', description: '插件名称' }, config: { type: 'object', description: '插件配置（JSON 对象）' } } }
+    },
     version: { type: 'integer', description: '乐观锁版本号；修改已有规则时传入，版本不匹配返回 409' }
   }
 };
@@ -301,10 +316,15 @@ const schemas = {
     tags: ['网关-同步'],
     summary: '同步状态列表',
     description: '查询规则与实例的非 synced 记录，用于管理界面展示待下发 / 同步失败项。',
-    response: { 200: wrapped('同步状态', obj('同步状态分组', {
-      routes: arr('规则同步状态列表', route),
-      instances: arr('实例同步状态列表', instance)
-    })) }
+    response: {
+      200: wrapped(
+        '同步状态',
+        obj('同步状态分组', {
+          routes: arr('规则同步状态列表', route),
+          instances: arr('实例同步状态列表', instance)
+        })
+      )
+    }
   },
   retrySync: {
     tags: ['网关-同步'],
@@ -339,10 +359,15 @@ const schemas = {
     tags: ['网关-同步'],
     summary: '触发同步',
     description: '立即排空待同步队列；有 Kong 时后台触发一轮全量对账（限速、不阻塞响应，已在途则并入该轮）。',
-    response: { 200: wrapped('同步已触发', obj('触发结果', {
-      triggered: bool('是否已触发'),
-      reconcile: str('对账状态：started 已启动 / skipped 无 Kong 跳过')
-    })) }
+    response: {
+      200: wrapped(
+        '同步已触发',
+        obj('触发结果', {
+          triggered: bool('是否已触发'),
+          reconcile: str('对账状态：started 已启动 / skipped 无 Kong 跳过')
+        })
+      )
+    }
   }
 };
 
@@ -355,4 +380,3 @@ module.exports = {
   // 供规范五段式路由复用实体描述结构
   entities: { route, instance }
 };
-

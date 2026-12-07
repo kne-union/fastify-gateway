@@ -71,7 +71,7 @@ function matchHeaders(ruleHeaders, requestHeaders) {
     if (actual == null) return false;
     const values = Array.isArray(expected) ? expected : [expected];
     const actualValues = Array.isArray(actual) ? actual : [actual];
-    if (!values.some((v) => actualValues.some((a) => String(a).toLowerCase() === String(v).toLowerCase()))) {
+    if (!values.some(v => actualValues.some(a => String(a).toLowerCase() === String(v).toLowerCase()))) {
       return false;
     }
   }

@@ -39,7 +39,7 @@ function createTranslator(namePrefix) {
     const names = entityNames(namePrefix, def.id);
     // 目标权重必须跟随健康状态：不健康/下线中的实例下发 weight=0，
     // 否则 reload/对账会用原权重把它们重新加回 Kong 上游，绕过本库的健康摘除。
-    const targets = (instances || []).map((i) => ({
+    const targets = (instances || []).map(i => ({
       target: urlToTarget(i.url),
       weight: targetWeight(i)
     }));
@@ -77,14 +77,14 @@ function createTranslator(namePrefix) {
         // 前缀 `/x/*` 去星号成 `/x`（Kong 前缀匹配 /x 及 /x/...），与 proxy 一致。
         paths: [toKongPath(def.path)],
         // Kong 要求 methods 为大写枚举；headers 的值必须是数组（本库规则允许写字符串）
-        methods: def.methods && def.methods.length ? def.methods.map((m) => String(m).toUpperCase()) : null,
+        methods: def.methods && def.methods.length ? def.methods.map(m => String(m).toUpperCase()) : null,
         hosts: def.hosts || null,
         headers: toKongHeaders(def.headers),
         strip_path: def.stripPath !== false,
         // 精确路径靠正则表达，需显式提升优先级以压过同前缀的其他规则（精确优先）
         regex_priority: regexPriority(def.path, def.regexPriority)
       },
-      plugins: (def.plugins || []).map((p) => ({
+      plugins: (def.plugins || []).map(p => ({
         name: p.name,
         config: p.config || {},
         enabled: p.enabled !== false
@@ -114,9 +114,7 @@ function createTranslator(namePrefix) {
       upstreams.push(entities.upstream);
       services.push(entities.service);
       routes.push(entities.route);
-      const rulePlugins = pluginManager
-        ? pluginManager.toKong((payload.plugins || []).map((p) => ({ name: p.name, config: p.config, enabled: p.enabled })))
-        : entities.plugins;
+      const rulePlugins = pluginManager ? pluginManager.toKong((payload.plugins || []).map(p => ({ name: p.name, config: p.config, enabled: p.enabled }))) : entities.plugins;
       for (const p of rulePlugins) {
         plugins.push({ ...p, service: entities.service.name });
       }
@@ -135,7 +133,7 @@ function createTranslator(namePrefix) {
     const def = normalize(payload);
     const names = entityNames(namePrefix, def.id);
     return {
-      plugins: (def.plugins || []).map((p) => p.name),
+      plugins: (def.plugins || []).map(p => p.name),
       route: names.route,
       service: names.service,
       upstream: names.upstream
@@ -150,7 +148,9 @@ function createTranslator(namePrefix) {
   function urlToTarget(url) {
     if (!url) return url;
     // http://10.0.1.5:3000 → 10.0.1.5:3000
-    return String(url).replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '');
+    return String(url)
+      .replace(/^[a-z]+:\/\//i, '')
+      .replace(/\/+$/, '');
   }
 
   /**
@@ -183,13 +183,13 @@ function createTranslator(namePrefix) {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  return { toKong, toDeclarative, deleteOrder, urlToTarget, toKongPath, entityNames: (id) => entityNames(namePrefix, id) };
+  return { toKong, toDeclarative, deleteOrder, urlToTarget, toKongPath, entityNames: id => entityNames(namePrefix, id) };
 }
 
 /** target 权重：仅 healthy（或未标注状态）使用原权重，其余（unhealthy/draining）一律 0 */
 function targetWeight(instance) {
   const healthy = instance.status == null || instance.status === 'healthy';
-  return healthy ? (instance.weight || 100) : 0;
+  return healthy ? instance.weight || 100 : 0;
 }
 
 /** Kong route.headers 的值必须是数组：规则允许 `{ 'x-tenant': 't1' }` 简写 */

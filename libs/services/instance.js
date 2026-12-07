@@ -19,7 +19,11 @@ function createInstanceService({ repository, onChanged, onBeforeUnregister, hasK
   async function unregister(id) {
     // P1-13：注销前先 draining —— 等已有请求处理完再摘除（优雅下线）
     if (onBeforeUnregister) {
-      try { await onBeforeUnregister(id); } catch (e) { /* draining 不阻断注销 */ }
+      try {
+        await onBeforeUnregister(id);
+      } catch (e) {
+        /* draining 不阻断注销 */
+      }
     }
     // 有 Kong 时不允许"未下发即物理删除"：本地 pending 不代表 Kong 侧没有残留 target
     const allowPhysical = !(hasKong && hasKong());

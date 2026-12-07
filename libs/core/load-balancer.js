@@ -2,14 +2,14 @@
 
 /** 健康实例（status 未标注视为健康） */
 function healthyOf(instances) {
-  return (instances || []).filter((i) => i.status == null || i.status === 'healthy');
+  return (instances || []).filter(i => i.status == null || i.status === 'healthy');
 }
 
 /** 归一化后的槽位数（不展开 URL） */
 function slotCounts(instances) {
-  const weights = instances.map((i) => Math.max(1, Math.floor(i.weight || 100)));
+  const weights = instances.map(i => Math.max(1, Math.floor(i.weight || 100)));
   const divisor = weights.reduce((g, w) => gcd(g, w), weights[0]);
-  return weights.map((w) => w / divisor);
+  return weights.map(w => w / divisor);
 }
 
 function modulo(value, n) {
@@ -54,12 +54,12 @@ function buildUpstream(instances, algorithm, cfg = {}) {
         throw err;
       }
       // 降级：退化为 round-robin（保留实例，不做静默抽样改变权重比）
-      return healthy.map((i) => i.url);
+      return healthy.map(i => i.url);
     }
     return urls;
   }
   // 默认 round-robin
-  return healthy.map((i) => i.url);
+  return healthy.map(i => i.url);
 }
 
 /**
@@ -75,7 +75,7 @@ function createLoadBalancer(cfg = {}) {
       const idx = modulo(ctx && ctx.roundRobinIndex, list.length);
       return list[idx];
     },
-    upstream: (instances) => buildUpstream(instances, 'round-robin', cfg)
+    upstream: instances => buildUpstream(instances, 'round-robin', cfg)
   });
   selectors.set('weighted', {
     // 热路径优化：只算归一化槽位，不展开 URL 数组（原实现每个请求都 flatMap 出最多
@@ -102,7 +102,7 @@ function createLoadBalancer(cfg = {}) {
       }
       return list[list.length - 1];
     },
-    upstream: (instances) => buildUpstream(instances, 'weighted', cfg)
+    upstream: instances => buildUpstream(instances, 'weighted', cfg)
   });
 
   return {

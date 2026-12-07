@@ -11,11 +11,26 @@
     "node": ">=18"
   },
   "scripts": {
+    "init": "husky",
+    "build:md": "npx @kne/md-doc",
+    "start:md": "npx @kne/md-doc --watch",
     "test": "node --test tests/unit/*.test.js",
     "test:integration": "node --test tests/integration/*.test.js",
     "test:all": "node --test tests/unit/*.test.js tests/integration/*.test.js",
     "test:e2e": "node --test tests/e2e/real-kong.test.js",
-    "lint": "node --check index.js && find libs -name '*.js' -exec node --check {} \\;"
+    "lint": "node --check index.js && find libs -name '*.js' -exec node --check {} \\;",
+    "prettier": "prettier --config .prettierrc --write '{libs/**/*,index}.{js,jsx,ts,tsx,json,css,scss}'",
+    "lint-staged": "npx lint-staged"
+  },
+  "lint-staged": {
+    "{libs/**/*,index}.{js,jsx,ts,tsx,json,css,scss}": [
+      "prettier --config .prettierrc --write",
+      "git add"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kne-union/fastify-gateway.git"
   },
   "keywords": [
     "fastify",
@@ -24,7 +39,12 @@
     "http-proxy",
     "load-balancer"
   ],
+  "author": "linzp",
   "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/kne-union/fastify-gateway/issues"
+  },
+  "homepage": "https://github.com/kne-union/fastify-gateway#readme",
   "peerDependencies": {
     "@kne/fastify-namespace": ">=1",
     "@kne/fastify-sequelize": ">=4",
@@ -43,6 +63,8 @@
     "@kne/fastify-sequelize": "^4",
     "fastify": "^5",
     "fastify-plugin": "^6",
+    "husky": "^9.0.11",
+    "prettier": "^3.2.5",
     "sequelize": "^6",
     "sqlite3": "^5"
   },

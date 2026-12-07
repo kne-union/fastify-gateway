@@ -15,7 +15,7 @@ function createRouteService({ config, repository, onChanged, trySync, validateWe
   async function settle() {
     if (syncMode !== 'sync' || !trySync) return;
     let timer;
-    const timeout = new Promise((resolve) => {
+    const timeout = new Promise(resolve => {
       timer = setTimeout(resolve, syncWaitMs);
       if (timer.unref) timer.unref();
     });
@@ -33,7 +33,7 @@ function createRouteService({ config, repository, onChanged, trySync, validateWe
    */
   async function list({ draft = false, includePending = false } = {}) {
     const rows = includePending ? await repository.findAllRules() : await repository.findActive();
-    return rows.map((r) => repository.present(r, draft));
+    return rows.map(r => repository.present(r, draft));
   }
 
   async function get(id, { draft = false } = {}) {
@@ -95,7 +95,7 @@ function createRouteService({ config, repository, onChanged, trySync, validateWe
 
   async function syncStatus() {
     const rows = await repository.syncStatusList();
-    return rows.map((r) => repository.present(r, true));
+    return rows.map(r => repository.present(r, true));
   }
 
   return { repository, list, get, save, remove, abandon, retrySync, syncStatus };

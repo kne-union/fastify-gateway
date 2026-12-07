@@ -16,7 +16,7 @@ module.exports = async function standardController(fastify, options) {
   const { name, getAuthenticate } = options;
   const ns = fastify[name];
   const standard = ns.services.standard;
-  const guard = (type) => ({ onRequest: getAuthenticate(type) });
+  const guard = type => ({ onRequest: getAuthenticate(type) });
 
   // setErrorHandler 不跨 register 子作用域继承：这里与 gateway controller 各自注册，
   // 共用同一工厂以保证五段式路由与既有 REST 路由的错误响应格式一致，且不覆盖宿主 handler。
@@ -42,66 +42,106 @@ module.exports = async function standardController(fastify, options) {
   }
 
   // ===== 规则：五段式 =====
-  fastify.get('/route/list', {
-    ...guard('gateway'),
-    schema: schemas.listRoutes
-  }, async (request) => standard.route.list(authenticatePayload(request), normalizeQuery(request.query)));
+  fastify.get(
+    '/route/list',
+    {
+      ...guard('gateway'),
+      schema: schemas.listRoutes
+    },
+    async request => standard.route.list(authenticatePayload(request), normalizeQuery(request.query))
+  );
 
-  fastify.get('/route/detail', {
-    ...guard('gateway'),
-    schema: schemas.detailRoute
-  }, async (request) => standard.route.detail(authenticatePayload(request), request.query));
+  fastify.get(
+    '/route/detail',
+    {
+      ...guard('gateway'),
+      schema: schemas.detailRoute
+    },
+    async request => standard.route.detail(authenticatePayload(request), request.query)
+  );
 
-  fastify.post('/route/create', {
-    ...guard('gateway:manage'),
-    schema: schemas.createRoute
-  }, async (request) => standard.route.create(authenticatePayload(request), request.body));
+  fastify.post(
+    '/route/create',
+    {
+      ...guard('gateway:manage'),
+      schema: schemas.createRoute
+    },
+    async request => standard.route.create(authenticatePayload(request), request.body)
+  );
 
-  fastify.post('/route/save', {
-    ...guard('gateway:manage'),
-    schema: schemas.saveRoute
-  }, async (request) => {
-    await standard.route.save(authenticatePayload(request), request.body);
-    return {};
-  });
+  fastify.post(
+    '/route/save',
+    {
+      ...guard('gateway:manage'),
+      schema: schemas.saveRoute
+    },
+    async request => {
+      await standard.route.save(authenticatePayload(request), request.body);
+      return {};
+    }
+  );
 
-  fastify.post('/route/remove', {
-    ...guard('gateway:manage'),
-    schema: schemas.removeRoute
-  }, async (request) => {
-    await standard.route.remove(authenticatePayload(request), request.body);
-    return {};
-  });
+  fastify.post(
+    '/route/remove',
+    {
+      ...guard('gateway:manage'),
+      schema: schemas.removeRoute
+    },
+    async request => {
+      await standard.route.remove(authenticatePayload(request), request.body);
+      return {};
+    }
+  );
 
   // ===== 实例：五段式 =====
-  fastify.get('/instance/list', {
-    ...guard('gateway'),
-    schema: schemas.listInstances
-  }, async (request) => standard.instance.list(authenticatePayload(request), normalizeQuery(request.query)));
+  fastify.get(
+    '/instance/list',
+    {
+      ...guard('gateway'),
+      schema: schemas.listInstances
+    },
+    async request => standard.instance.list(authenticatePayload(request), normalizeQuery(request.query))
+  );
 
-  fastify.get('/instance/detail', {
-    ...guard('gateway'),
-    schema: schemas.detailInstance
-  }, async (request) => standard.instance.detail(authenticatePayload(request), request.query));
+  fastify.get(
+    '/instance/detail',
+    {
+      ...guard('gateway'),
+      schema: schemas.detailInstance
+    },
+    async request => standard.instance.detail(authenticatePayload(request), request.query)
+  );
 
-  fastify.post('/instance/create', {
-    ...guard('gateway:manage'),
-    schema: schemas.createInstance
-  }, async (request) => standard.instance.create(authenticatePayload(request), request.body));
+  fastify.post(
+    '/instance/create',
+    {
+      ...guard('gateway:manage'),
+      schema: schemas.createInstance
+    },
+    async request => standard.instance.create(authenticatePayload(request), request.body)
+  );
 
-  fastify.post('/instance/save', {
-    ...guard('gateway:manage'),
-    schema: schemas.saveInstance
-  }, async (request) => {
-    await standard.instance.save(authenticatePayload(request), request.body);
-    return {};
-  });
+  fastify.post(
+    '/instance/save',
+    {
+      ...guard('gateway:manage'),
+      schema: schemas.saveInstance
+    },
+    async request => {
+      await standard.instance.save(authenticatePayload(request), request.body);
+      return {};
+    }
+  );
 
-  fastify.post('/instance/remove', {
-    ...guard('gateway:manage'),
-    schema: schemas.removeInstance
-  }, async (request) => {
-    await standard.instance.remove(authenticatePayload(request), request.body);
-    return {};
-  });
+  fastify.post(
+    '/instance/remove',
+    {
+      ...guard('gateway:manage'),
+      schema: schemas.removeInstance
+    },
+    async request => {
+      await standard.instance.remove(authenticatePayload(request), request.body);
+      return {};
+    }
+  );
 };

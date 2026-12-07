@@ -14,9 +14,9 @@ module.exports = async function gatewayController(fastify, options) {
   const { services } = ns;
   const config = ns.config || ns.options || {};
   const { route: routeService, instance: instanceService } = services;
-  const getAuthenticate = options.getAuthenticate || ((type) => []);
+  const getAuthenticate = options.getAuthenticate || (type => []);
   // 按功能分类：查看类 gateway，管理类 gateway:manage，同步类 gateway:sync
-  const guard = (type) => ({ onRequest: getAuthenticate(type) });
+  const guard = type => ({ onRequest: getAuthenticate(type) });
   // prefix 由 Fastify register 的 { prefix } 自动加到本插件所有路由，这里写相对路径即可
 
   // P2-5：错误处理限定在本插件子作用域，不影响宿主全局 handler。
@@ -31,9 +31,7 @@ module.exports = async function gatewayController(fastify, options) {
   const syncMode = config.kong && config.kong.syncMode;
   function writeCode(data) {
     if (syncMode !== 'sync' || !data) return 202;
-    const settled = data.syncStatus === 'synced' &&
-      data.activeVersion != null && data.desiredVersion != null &&
-      data.activeVersion >= data.desiredVersion;
+    const settled = data.syncStatus === 'synced' && data.activeVersion != null && data.desiredVersion != null && data.activeVersion >= data.desiredVersion;
     return settled ? 200 : 202;
   }
 
@@ -78,7 +76,7 @@ module.exports = async function gatewayController(fastify, options) {
   function checkRouteBody(body) {
     const errs = validateRouteDefinition(body);
     if (!errs.length) return;
-    const pathErr = errs.find((e) => e.startsWith('无效的 path'));
+    const pathErr = errs.find(e => e.startsWith('无效的 path'));
     if (pathErr) throw new UnprocessableEntity(pathErr);
     throw new BadRequest(errs.join('; '));
   }
@@ -148,7 +146,9 @@ module.exports = async function gatewayController(fastify, options) {
     await services.syncWorker.scanOnce();
     const reconcile = services.kongSync.enabled ? 'started' : 'skipped';
     if (services.kongSync.enabled) {
-      setImmediate(() => { services.syncWorker.reconcileOnce(); });
+      setImmediate(() => {
+        services.syncWorker.reconcileOnce();
+      });
     }
     return reply.send(ok({ triggered: true, reconcile }));
   });

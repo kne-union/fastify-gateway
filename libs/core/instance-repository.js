@@ -63,12 +63,7 @@ function createInstanceRepository({ model, revisionModel, instanceId, onRevision
       const metaChanged = JSON.stringify(nextMetadata) !== JSON.stringify(row.metadata);
       // 正在注销（pendingAction=delete）或 draining 的记录再次注册 = 实例重启上线，需复活
       const reviving = row.pendingAction === 'delete' || row.status === 'draining';
-      const substantive =
-        row.weight !== weight ||
-        row.healthPath !== nextHealthPath ||
-        metaChanged ||
-        row.activeVersion !== 1 ||
-        reviving;
+      const substantive = row.weight !== weight || row.healthPath !== nextHealthPath || metaChanged || row.activeVersion !== 1 || reviving;
       if (!substantive) {
         return { row, created: false, unchanged: true };
       }
@@ -309,7 +304,7 @@ function createInstanceRepository({ model, revisionModel, instanceId, onRevision
    */
   async function findCleanupCandidates(referencedServices) {
     const all = await M.findAll();
-    return all.filter((r) => !referencedServices.has(r.serviceName));
+    return all.filter(r => !referencedServices.has(r.serviceName));
   }
 
   /** 递增 revision（无事务；行缺失时事务外补建，避免 PG 唯一冲突污染外层事务） */

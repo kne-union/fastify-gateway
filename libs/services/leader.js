@@ -42,10 +42,7 @@ function createLeaderService({ model, options }) {
       {
         where: {
           leaderKey: KEY,
-          [Op.or]: [
-            { owner: instanceId },
-            { renewedAt: { [Op.or]: [null, { [Op.lt]: cutoff }] } }
-          ]
+          [Op.or]: [{ owner: instanceId }, { renewedAt: { [Op.or]: [null, { [Op.lt]: cutoff }] } }]
         }
       }
     );

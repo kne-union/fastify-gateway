@@ -11,7 +11,10 @@ function createMetrics() {
 
   function key(name, labels) {
     if (!labels || !Object.keys(labels).length) return name;
-    const sorted = Object.keys(labels).sort().map((k) => `${k}=${labels[k]}`).join(',');
+    const sorted = Object.keys(labels)
+      .sort()
+      .map(k => `${k}=${labels[k]}`)
+      .join(',');
     return `${name}{${sorted}}`;
   }
 

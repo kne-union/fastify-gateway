@@ -1,10 +1,6 @@
 'use strict';
 
-const {
-  normalizeRulePath,
-  collapseSlashes,
-  matchHeaders
-} = require('../utils/path');
+const { normalizeRulePath, collapseSlashes, matchHeaders } = require('../utils/path');
 
 /**
  * 内存路由表（4.2）：双缓冲原子替换，构建新表 → 一次性换引用，请求过程无脏读。
@@ -39,8 +35,8 @@ function createRouteTable(onConflict) {
   /** 双缓冲替换：rules 为 activePayload 数组；同时预计算匹配所需的归一化字段 */
   function replace(rules) {
     const next = (rules || [])
-      .filter((r) => r && r.path)
-      .map((r) => {
+      .filter(r => r && r.path)
+      .map(r => {
         const payload = r.activePayload || r.payload || r;
         return prepare({ ...payload, id: payload.id || r.id });
       })
@@ -62,16 +58,17 @@ function createRouteTable(onConflict) {
       path: p,
       root,
       isPrefix,
-      prefix: root ? '/' : (isPrefix ? p.slice(0, -2) : p),
-      methods: rule.methods && rule.methods.length ? rule.methods.map((m) => String(m).toUpperCase()) : null,
+      prefix: root ? '/' : isPrefix ? p.slice(0, -2) : p,
+      methods: rule.methods && rule.methods.length ? rule.methods.map(m => String(m).toUpperCase()) : null,
       // 与 Kong 的 hosts 语义对齐：Kong 用 `*.example.com`，本地匹配用 `.example.com`（后缀命中），
       // 装载时统一成后缀形式，否则带 `*.` 的规则在 proxy 入口永远不命中。
-      hosts: rule.hosts && rule.hosts.length
-        ? rule.hosts.map((h) => {
-          const s = String(h).toLowerCase();
-          return s.startsWith('*.') ? s.slice(1) : s;
-        })
-        : null
+      hosts:
+        rule.hosts && rule.hosts.length
+          ? rule.hosts.map(h => {
+              const s = String(h).toLowerCase();
+              return s.startsWith('*.') ? s.slice(1) : s;
+            })
+          : null
     };
     return rule;
   }
@@ -113,7 +110,7 @@ function createRouteTable(onConflict) {
       const now = Date.now();
       if (now - lastConflictWarnAt >= CONFLICT_WARN_INTERVAL_MS) {
         lastConflictWarnAt = now;
-        onConflict(matched.map((m) => m.rule.id));
+        onConflict(matched.map(m => m.rule.id));
       }
     }
     const first = matched[0];
@@ -138,7 +135,7 @@ function createRouteTable(onConflict) {
 
 function hostHit(patterns, host) {
   const h = host || '';
-  return patterns.some((p) => (p.startsWith('.') ? h.endsWith(p) : h === p));
+  return patterns.some(p => (p.startsWith('.') ? h.endsWith(p) : h === p));
 }
 
 module.exports = { createRouteTable };

@@ -95,12 +95,14 @@ class LocalAdapter extends BaseAdapter {
     let instances = await this.instanceRepository.findHealthy(serviceName);
     if (!instances.length && rule.fallbackTargets && rule.fallbackTargets.length) {
       // P1-14：健康实例空时启用兜底目标（视为健康、权重取配置值）
-      instances = rule.fallbackTargets.map((t, i) => ({
-        id: `fallback-${i}`,
-        url: typeof t === 'string' ? t : t.url,
-        weight: (typeof t === 'string' ? 100 : t.weight) || 100,
-        status: 'healthy'
-      })).filter((t) => t.url);
+      instances = rule.fallbackTargets
+        .map((t, i) => ({
+          id: `fallback-${i}`,
+          url: typeof t === 'string' ? t : t.url,
+          weight: (typeof t === 'string' ? 100 : t.weight) || 100,
+          status: 'healthy'
+        }))
+        .filter(t => t.url);
     }
     if (!instances.length) {
       return reply.code(503).send({ error: 'NoUpstream', message: `服务 ${serviceName} 无健康实例` });
@@ -148,7 +150,11 @@ class LocalAdapter extends BaseAdapter {
       traceId: request.id || generateTraceId()
     };
     if (this.onRouteMatched) {
-      try { await this.onRouteMatched(request.gateway); } catch (e) { /* 回调不阻断转发 */ }
+      try {
+        await this.onRouteMatched(request.gateway);
+      } catch (e) {
+        /* 回调不阻断转发 */
+      }
     }
 
     // 活跃请求计数（draining 用）：finish 与 close 都要归还，否则客户端中断会让计数永久泄漏，
@@ -176,9 +182,7 @@ class LocalAdapter extends BaseAdapter {
     const fromOpts = {};
     if (rule.timeout) {
       // reply-from 的 timeout 是单值（ms）：优先取读超时，其次写/连接超时
-      const t = typeof rule.timeout === 'number'
-        ? rule.timeout
-        : (rule.timeout.read || rule.timeout.write || rule.timeout.connect);
+      const t = typeof rule.timeout === 'number' ? rule.timeout : rule.timeout.read || rule.timeout.write || rule.timeout.connect;
       if (t > 0) fromOpts.timeout = t;
     }
     if (rule.retries > 0) fromOpts.retriesCount = rule.retries;
@@ -200,7 +204,7 @@ class LocalAdapter extends BaseAdapter {
     const err = error || {};
     const code = String((err.cause && err.cause.code) || err.code || '');
     const timedOut = /TIMEOUT/i.test(code) || /Timeout/i.test(err.name || '');
-    const status = timedOut ? 504 : (err.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 502);
+    const status = timedOut ? 504 : err.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 502;
     if (this.metrics) this.metrics.inc('gateway_proxy_errors_total', { status: String(status) });
     // 响应头已发出时不能再 send，直接断开连接让客户端感知失败
     if (reply.sent || reply.raw.headersSent) {

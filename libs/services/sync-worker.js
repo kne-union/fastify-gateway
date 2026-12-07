@@ -55,7 +55,9 @@ function createSyncWorker({ config, routeRepository, instanceRepository, kongSyn
   function reconcileOnce() {
     if (!kongSync.enabled) return Promise.resolve({ checked: 0, fixed: 0, skipped: true });
     if (reconcileInflight) return reconcileInflight;
-    reconcileInflight = runReconcile().finally(() => { reconcileInflight = null; });
+    reconcileInflight = runReconcile().finally(() => {
+      reconcileInflight = null;
+    });
     return reconcileInflight;
   }
 
@@ -96,7 +98,11 @@ function createSyncWorker({ config, routeRepository, instanceRepository, kongSyn
             logger && logger.warn && logger.warn('残留清理失败', cleanErr);
           }
           if (onSyncFailed) {
-            try { await onSyncFailed(claimed, e); } catch (_) { /* 宿主回调不阻断 */ }
+            try {
+              await onSyncFailed(claimed, e);
+            } catch (_) {
+              /* 宿主回调不阻断 */
+            }
           }
           logger && logger.error && logger.error(`同步最终失败 ${kind}:${claimed.id}`, e.message);
         }
@@ -140,7 +146,7 @@ function createSyncWorker({ config, routeRepository, instanceRepository, kongSyn
     const action = row.pendingAction;
     if (kongSync.enabled) {
       const rules = await routeRepository.findActiveByService(row.serviceName);
-      const ruleIds = rules.map((r) => r.id);
+      const ruleIds = rules.map(r => r.id);
       if (action === 'delete') {
         await kongSync.setInstanceWeight(row.serviceName, row, 0, ruleIds);
       } else if (action === 'update') {
@@ -156,13 +162,13 @@ function createSyncWorker({ config, routeRepository, instanceRepository, kongSyn
 
   function start() {
     if (!timer) {
-      timer = setInterval(() => scanOnce().catch((e) => logger && logger.error && logger.error('worker 扫描异常', e)), syncCfg.workerIntervalMs);
+      timer = setInterval(() => scanOnce().catch(e => logger && logger.error && logger.error('worker 扫描异常', e)), syncCfg.workerIntervalMs);
       if (timer.unref) timer.unref();
     }
     // 对账独立定时器：仅在启用 Kong 时创建，默认 5 分钟一轮，远大于业务同步间隔
     if (kongSync.enabled && !reconcileTimer) {
       const intervalMs = reconcileCfg.intervalMs || 300000;
-      reconcileTimer = setInterval(() => reconcileOnce().catch((e) => logger && logger.error && logger.error('对账定时异常', e)), intervalMs);
+      reconcileTimer = setInterval(() => reconcileOnce().catch(e => logger && logger.error && logger.error('对账定时异常', e)), intervalMs);
       if (reconcileTimer.unref) reconcileTimer.unref();
     }
   }

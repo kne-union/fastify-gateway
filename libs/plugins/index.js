@@ -29,7 +29,7 @@ const builtin = {
         // HTTP header 名大小写不敏感，Fastify 的 request.headers 键恒为小写。
         // 配置里写 'X-User-Id' 时直接 request.headers[key] 读到 undefined，所有用户塌缩成
         // 同一个 anonymous 桶互相挤占。统一小写化查询，与 Kong rate-limiting 语义对齐。
-        const identity = key === 'ip' ? request.ip : (request.headers[String(key).toLowerCase()] || 'anonymous');
+        const identity = key === 'ip' ? request.ip : request.headers[String(key).toLowerCase()] || 'anonymous';
         const ruleKey = (ctx && ctx.rule && ctx.rule.id) || '-';
         const now = Date.now();
         // 状态挂在实例级 state（Map）上：每个 pluginManager 独立，既解决跨实例串扰，
@@ -55,9 +55,7 @@ const builtin = {
         buckets.set(bucketKey, bucket);
         // 桶窗口固定 60s，limit 必须是"每分钟配额"：minute 直接用，second×60，hour÷60。
         // 原实现 hour*60 把每小时次数放大 3600 倍（hour:60 本应每分钟 1 次却成 3600）。
-        const limit = config.minute != null ? config.minute
-          : (config.hour != null ? Math.max(1, config.hour / 60)
-            : (config.second != null ? config.second * 60 : 60));
+        const limit = config.minute != null ? config.minute : config.hour != null ? Math.max(1, config.hour / 60) : config.second != null ? config.second * 60 : 60;
         if (bucket.count > limit) {
           return reply.code(429).send({ error: 'RateLimitExceeded' });
         }
@@ -143,7 +141,7 @@ function createPluginManager(custom = {}) {
   const state = new Map();
 
   function toKong(plugins = []) {
-    return plugins.map((p) => {
+    return plugins.map(p => {
       const impl = registry[p.name];
       if (!impl) return { name: p.name, config: p.config || {} };
       const k = impl.toKong(p.config || {});
